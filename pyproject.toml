@@ -1,0 +1,116 @@
+[project]
+name = "simple-ai-app"
+version = "0.1.0"
+description = "A simple AI application that sends user queries to OpenAI API"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "openai>=1.0.0",
+    "python-dotenv>=1.0.0"
+]
+
+# ============================================================================
+# MyPy Configuration - Production-Grade Type Checking
+# ============================================================================
+# This configuration enables strict type checking with sensible defaults
+# for a single-module Python application using OpenAI API.
+
+[tool.mypy]
+# Python version detected from requires-python in [project]
+python_version = "3.13"
+
+# ============================================================================
+# Strict Mode Settings
+# ============================================================================
+# Enable strict type checking to catch potential bugs early
+strict = true
+
+# Additional strictness flags (redundant with strict=true but explicit)
+warn_unused_configs = true       # Warn about unused [mypy-...] config sections
+warn_redundant_casts = true      # Warn about unnecessary type casts
+warn_unused_ignores = true       # Warn about unnecessary # type: ignore comments
+warn_return_any = true           # Warn if function returns Any
+no_implicit_optional = true      # Reject Optional[T] if not explicitly annotated
+disallow_any_generics = true     # Require type parameters for generic types (Dict -> Dict[str, Any])
+disallow_subclassing_any = true  # Disallow subclassing values of type Any
+disallow_untyped_calls = true    # Disallow calling untyped functions from typed code
+disallow_untyped_defs = true     # Require type annotations for all functions
+disallow_incomplete_defs = true  # Disallow partially annotated functions
+check_untyped_defs = true        # Type check bodies of unannotated functions
+disallow_untyped_decorators = true  # Require decorators to have types
+no_implicit_reexport = true      # Require explicit __all__ or import aliasing for re-exports
+
+# ============================================================================
+# Performance & Caching
+# ============================================================================
+incremental = true               # Enable incremental type checking (faster subsequent runs)
+cache_dir = ".mypy_cache"        # Cache location (add to .gitignore)
+
+# ============================================================================
+# Scope Configuration
+# ============================================================================
+# Target files for type checking (adjust if you add tests/ or src/)
+files = ["main.py"]
+
+# Exclude common non-source directories
+exclude = [
+    "^.venv/",
+    "^venv/",
+    "^build/",
+    "^dist/",
+    "^.pytest_cache/",
+    "^__pycache__/",
+]
+
+# ============================================================================
+# Error Reporting
+# ============================================================================
+show_error_codes = true          # Show error codes like [import-not-found]
+show_column_numbers = true       # Show column numbers in error messages
+pretty = true                    # Use colored output
+color_output = true              # Enable colored terminal output
+error_summary = true             # Show summary of errors at the end
+
+# ============================================================================
+# Third-Party Library Overrides
+# ============================================================================
+# These libraries lack type stubs; ignore missing imports to avoid false positives
+
+[[tool.mypy.overrides]]
+module = "openai.*"
+ignore_missing_imports = true    # OpenAI SDK provides inline types but may have gaps
+
+[[tool.mypy.overrides]]
+module = "dotenv.*"
+ignore_missing_imports = true    # python-dotenv lacks complete type stubs
+
+# ============================================================================
+# Future: Test Configuration (uncomment when you add tests/)
+# ============================================================================
+# [[tool.mypy.overrides]]
+# module = "tests.*"
+# disallow_untyped_defs = false
+# disallow_untyped_calls = false
+# warn_return_any = false
+# # Tests often use dynamic fixtures and mocks; relax strictness
+
+# ============================================================================
+# HOW TO RUN
+# ============================================================================
+# Local:   uvx mypy main.py
+#          or: mypy --config-file pyproject.toml
+#
+# CI/CD:   Add to GitHub Actions, GitLab CI, etc.:
+#          - run: uvx mypy main.py --strict
+#
+# Pre-commit hook (add to .pre-commit-config.yaml):
+#   - repo: https://github.com/pre-commit/mirrors-mypy
+#     rev: v1.11.2
+#     hooks:
+#       - id: mypy
+#         additional_dependencies: [types-requests]
+#
+# Troubleshooting:
+#   - If you see [import-not-found], install type stubs: pip install types-<package>
+#   - Clear cache on mysterious errors: rm -rf .mypy_cache
+#   - For incremental issues: mypy --no-incremental

@@ -1,0 +1,267 @@
+---
+alwaysApply: true
+---
+# MyPy Type Checking - Production-Grade Implementation
+
+Guidelines for implementing strict, production-grade type checking in Python projects using mypy.
+
+## Configuration Setup
+
+### 1. Add mypy configuration to `pyproject.toml` @pyproject.toml
+
+## Code Style Guidelines
+
+### Function Annotations (REQUIRED)
+
+**Good:**
+```python
+def process_data(items: list[str], limit: int = 10) -> dict[str, int]:
+    """Process items and return a summary."""
+    return {"processed": len(items), "limit": limit}
+
+async def fetch_user(user_id: int) -> User | None:
+    """Fetch user by ID, return None if not found."""
+    return await db.get_user(user_id)
+```
+
+**Bad:**
+```python
+# Missing return type annotation
+def process_data(items: list[str], limit: int = 10):
+    return {"processed": len(items), "limit": limit}
+
+# Missing parameter type annotations
+def fetch_user(user_id):
+    return db.get_user(user_id)
+```
+
+### Generic Types (REQUIRED)
+
+**Good:**
+```python
+from collections.abc import Callable
+
+def apply_transformation(
+    data: list[dict[str, Any]], 
+    transform: Callable[[dict[str, Any]], dict[str, Any]]
+) -> list[dict[str, Any]]:
+    return [transform(item) for item in data]
+
+# Modern syntax (Python 3.9+)
+def get_cache() -> dict[str, str]:
+    return {}
+```
+
+**Bad:**
+```python
+# Missing type parameters
+def apply_transformation(data: list, transform: Callable) -> list:
+    return [transform(item) for item in data]
+
+# Bare dict/list without parameters
+def get_cache() -> dict:
+    return {}
+```
+
+### Optional and Union Types
+
+**Good:**
+```python
+def find_user(user_id: int) -> User | None:  # Python 3.10+
+    """Return User or None if not found."""
+    return users.get(user_id)
+
+def process(value: str | int) -> str:
+    """Handle multiple input types."""
+    return str(value)
+```
+
+**Bad:**
+```python
+# Implicit Optional (disallowed by no_implicit_optional)
+def find_user(user_id: int = None) -> User:
+    return users.get(user_id)
+
+# Using Any instead of proper union
+def process(value: Any) -> str:
+    return str(value)
+```
+
+### Class Definitions
+
+**Good:**
+```python
+from dataclasses import dataclass
+from typing import ClassVar
+
+@dataclass
+class User:
+    id: int
+    name: str
+    email: str | None = None
+    
+    _cache: ClassVar[dict[int, 'User']] = {}
+    
+    def get_display_name(self) -> str:
+        return self.name or f"User {self.id}"
+```
+
+**Bad:**
+```python
+# Missing type annotations on attributes
+class User:
+    def __init__(self, id, name, email=None):
+        self.id = id
+        self.name = name
+        self.email = email
+    
+    # Missing return type
+    def get_display_name(self):
+        return self.name or f"User {self.id}"
+```
+
+### Type Aliases and NewType
+
+**Good:**
+```python
+from typing import NewType, TypeAlias
+
+# Type alias for complex types
+JSONDict: TypeAlias = dict[str, Any]
+Headers: TypeAlias = dict[str, str]
+
+# NewType for type safety
+UserId = NewType('UserId', int)
+Email = NewType('Email', str)
+
+def get_user(user_id: UserId) -> User:
+    return db.query(user_id)
+```
+
+### Avoiding Any
+
+**Good:**
+```python
+from typing import Any, TypeVar
+
+T = TypeVar('T')
+
+def safe_parse(data: str, parser: Callable[[str], T]) -> T | None:
+    """Type-safe parsing with generic return."""
+    try:
+        return parser(data)
+    except Exception:
+        return None
+
+# When Any is truly necessary, document it
+def handle_api_response(response: dict[str, Any]) -> None:
+    """Handle API response with dynamic structure."""
+    # Any is justified here for external API data
+    pass
+```
+
+**Bad:**
+```python
+# Lazy use of Any instead of proper types
+def process(data: Any) -> Any:
+    return transform(data)
+
+def get_config() -> dict[str, Any]:
+    # Could be dict[str, str | int | bool] instead
+    return config
+```
+
+## Running MyPy
+
+### Local Development
+
+```bash
+# Run on all files
+uvx mypy .
+
+# Run on specific files
+uvx mypy main.py src/
+
+# Run with config file
+mypy --config-file pyproject.toml
+
+# Force non-incremental check
+mypy --no-incremental
+
+# Clear cache on mysterious errors
+rm -rf .mypy_cache && mypy .
+```
+
+```pwsh
+# Run on all files
+uvx mypy .
+
+# Run on specific files
+uvx mypy main.py src/
+
+# Run with config file
+mypy --config-file pyproject.toml
+
+# Force non-incremental check
+mypy --no-incremental
+
+# Clear cache on mysterious errors
+rm -rf .mypy_cache && mypy .
+```
+
+## Troubleshooting
+
+### Common Issues
+
+1. **Import not found errors**: Install type stubs
+   ```bash
+   uv add types-requests types-redis
+   ```
+
+2. **Third-party library issues**: Add override in pyproject.toml
+   ```toml
+   [[tool.mypy.overrides]]
+   module = "library_name.*"
+   ignore_missing_imports = true
+   ```
+
+3. **Gradual typing adoption**: Start with less strict settings
+   ```toml
+   [tool.mypy]
+   strict = false
+   disallow_untyped_defs = false  # Enable gradually
+   ```
+
+4. **Type ignore comments**: Use sparingly with explanation
+   ```python
+   result = legacy_function()  # type: ignore[no-untyped-call]  # TODO: Add types to legacy_function
+   ```
+
+## Best Practices
+
+1. **Always annotate public APIs**: All functions/methods exposed to other modules
+2. **Use modern syntax**: Prefer `list[str]` over `List[str]` (Python 3.9+)
+3. **Avoid Any**: Use TypeVar, Protocol, or | instead. If unavoidable, **narrow** it as much as possible and leave  a TODO/short comment explaining why
+4. **Document type ignores**: Always add a TODO/comment explaining why
+5. **Run mypy in CI**: Prevent type errors from reaching production
+6. **Incremental adoption**: Start strict on new code, gradually update old code
+7. **Type stubs first**: For external/untyped libraries, propose either
+    - installing stub packages or
+    - adding targetted overrides `[[tool.mypy.overrides]]` with `ignore_missing_imports = true` **only** for those modules
+8. **Data Structures**: Prefer using `TypedDict`, `dataclass` or `pydantic models` in lieu of loose dicts
+
+## IDE Integration
+
+### VS Code
+
+Add to `.vscode/settings.json`:
+
+```json
+{
+  "python.linting.mypyEnabled": true,
+  "python.linting.mypyArgs": [
+    "--strict",
+    "--config-file=pyproject.toml"
+  ]
+}
+```

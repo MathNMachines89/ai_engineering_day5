@@ -1,0 +1,16 @@
+- User should have ability to select which model to send queries to. Choose from below models, label them as reasoning or non-reasoning for user
+	gpt-5 - reasoning
+	gpt-5-mini - reasoning
+	gpt-5-nano - reasoning
+	gpt-4.1 - non-reasoning
+	gpt-4.1-mini - non-reasoning
+	gpt-4.1-nano - non-reasoning
+	gpt-4o - non-reasoning
+	gpt-4o-mini - non-reasoning
+	gpt-4 - non-reasoning
+	o3 - reasoning
+	o3-mini - reasoning
+- User should have ability to choose temperature (non-reasoning model) or reasoning effort (reasoning model) and max tokens
+- User should have ability to give instructional role as developer message (reasoning model) or system message (non-reasoning model)
+- User should be able to change parameters at any point during chat session
+- User should be able to quit at any point during chat session
